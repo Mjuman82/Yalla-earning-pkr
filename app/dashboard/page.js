@@ -10,17 +10,28 @@ const supabase = createClient(
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
+  const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    async function load() {
+      const { data } = await supabase.auth.getUser();
       if (!data.user) {
         window.location.href = "/login";
-      } else {
-        setUser(data.user);
-        setLoading(false);
+        return;
       }
-    });
+      setUser(data.user);
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("balance")
+        .eq("id", data.user.id)
+        .single();
+
+      if (profile) setBalance(Number(profile.balance));
+      setLoading(false);
+    }
+    load();
   }, []);
 
   async function logOut() {
@@ -62,7 +73,7 @@ export default function Dashboard() {
       >
         <div style={{ fontSize: 20, fontWeight: "bold" }}>Your Balance</div>
         <div style={{ fontSize: 40, fontWeight: "bold", marginTop: 12 }}>
-          Rs. 0.00
+          Rs. {balance.toFixed(2)}
         </div>
       </div>
 
