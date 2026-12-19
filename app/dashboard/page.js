@@ -20,7 +20,7 @@ export default function Dashboard() {
       </div>
 
       <h2>My Account</h2>
-      <p>Daily Tasks</p>
+      <p><a href="/tasks" style={{ color: "white" }}>Daily Tasks →</a></p>
       <p>My Referrals</p>
       <p>Deposit</p>
       <p>Withdraw</p>
