@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -12,6 +13,9 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState("home");
+  const [history, setHistory] = useState([]);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -27,8 +31,23 @@ export default function Dashboard() {
         .select("balance")
         .eq("id", data.user.id)
         .single();
-
       if (profile) setBalance(Number(profile.balance));
+
+      const { data: dep } = await supabase
+        .from("deposits")
+        .select("amount,status,created_at")
+        .eq("user_id", data.user.id);
+      const { data: wd } = await supabase
+        .from("withdrawals")
+        .select("amount,status,created_at")
+        .eq("user_id", data.user.id);
+
+      const all = [
+        ...(dep || []).map((d) => ({ ...d, type: "Deposit" })),
+        ...(wd || []).map((d) => ({ ...d, type: "Withdraw" })),
+      ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setHistory(all);
+
       setLoading(false);
     }
     load();
@@ -39,6 +58,19 @@ export default function Dashboard() {
     window.location.href = "/login";
   }
 
+  const refLink =
+    typeof window !== "undefined" && user
+      ? window.location.origin + "/signup?ref=" + user.id
+      : "";
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(refLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {}
+  }
+
   if (loading) {
     return (
       <main style={{ minHeight: "100vh", background: "#081423", color: "#fff", padding: 24 }}>
@@ -47,8 +79,31 @@ export default function Dashboard() {
     );
   }
 
-  const item = { padding: "10px 0", fontSize: 20 };
-  const link = { color: "#fff", textDecoration: "none" };
+  const card = {
+    background: "#13345a",
+    borderRadius: 20,
+    padding: 20,
+    marginTop: 16,
+  };
+  const bigBtn = {
+    flex: 1,
+    padding: "14px 0",
+    borderRadius: 12,
+    background: "#fff",
+    color: "#081423",
+    textAlign: "center",
+    fontWeight: "bold",
+    fontSize: 16,
+    textDecoration: "none",
+  };
+  const statusColor = (s) =>
+    s === "approved" ? "#2ecc71" : s === "pending" ? "#f5a623" : "#e74c3c";
+
+  const tabs = [
+    { id: "home", icon: "🏠", label: "Home" },
+    { id: "tasks", icon: "✅", label: "Tasks" },
+    { id: "me", icon: "👤", label: "Me" },
+  ];
 
   return (
     <main
@@ -57,59 +112,156 @@ export default function Dashboard() {
         background: "#081423",
         color: "#fff",
         padding: 24,
+        paddingBottom: 100,
         fontFamily: "sans-serif",
       }}
     >
-      <h1>Yalla Earning PKR</h1>
-      <p style={{ opacity: 0.8 }}>{user.email}</p>
-      <h2>Welcome to Dashboard</h2>
+      <h1 style={{ margin: 0 }}>Yalla Earning PKR</h1>
 
-      <div
-        style={{
-          background: "#13345a",
-          borderRadius: 20,
-          padding: 24,
-          marginTop: 16,
-        }}
-      >
-        <div style={{ fontSize: 20, fontWeight: "bold" }}>Your Balance</div>
-        <div style={{ fontSize: 40, fontWeight: "bold", marginTop: 12 }}>
-          Rs. {balance.toFixed(2)}
+      {tab === "home" && (
+        <div>
+          <div style={card}>
+            <div style={{ fontSize: 18, fontWeight: "bold" }}>Your Balance</div>
+            <div style={{ fontSize: 40, fontWeight: "bold", marginTop: 12 }}>
+              Rs. {balance.toFixed(2)}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
+            <a href="/deposit" style={bigBtn}>
+              Deposit
+            </a>
+            <a href="/withdraw" style={bigBtn}>
+              Withdraw
+            </a>
+          </div>
         </div>
-      </div>
+      )}
 
-      <h2 style={{ marginTop: 32 }}>My Account</h2>
+      {tab === "tasks" && (
+        <div>
+          <div style={card}>
+            <div style={{ fontSize: 18, fontWeight: "bold" }}>Daily Tasks</div>
+            <a href="/tasks" style={{ ...bigBtn, display: "block", marginTop: 12 }}>
+              Tasks kholein →
+            </a>
+          </div>
 
-      <div style={item}>
-        <a href="/tasks" style={link}>
-          Daily Tasks →
-        </a>
-      </div>
-      <div style={item}>My Referrals</div>
-      <div style={item}>
-        <a href="/deposit" style={link}>
-          Deposit →
-        </a>
-      </div>
-      <div style={item}>
-        <a href="/withdraw" style={link}>
-          Withdraw →
-        </a>
-      </div>
-      <div style={item}>Transaction History</div>
+          <div style={card}>
+            <div style={{ fontSize: 18, fontWeight: "bold" }}>My Referral Link</div>
+            <div
+              style={{
+                marginTop: 12,
+                padding: 12,
+                background: "#0d2340",
+                borderRadius: 10,
+                fontSize: 14,
+                wordBreak: "break-all",
+              }}
+            >
+              {refLink}
+            </div>
+            <button
+              onClick={copyLink}
+              style={{
+                marginTop: 12,
+                padding: "12px 18px",
+                borderRadius: 10,
+                border: "none",
+                fontSize: 16,
+                fontWeight: "bold",
+                width: "100%",
+                background: copied ? "#2ecc71" : "#fff",
+                color: "#081423",
+              }}
+            >
+              {copied ? "Copied ✓" : "Copy Link"}
+            </button>
+          </div>
+        </div>
+      )}
 
-      <button
-        onClick={logOut}
+      {tab === "me" && (
+        <div>
+          <div style={card}>
+            <div style={{ opacity: 0.8 }}>Email</div>
+            <div style={{ fontSize: 18, fontWeight: "bold", marginTop: 6 }}>{user.email}</div>
+          </div>
+
+          <h2 style={{ marginTop: 24 }}>Transaction History</h2>
+          {history.length === 0 && <p style={{ opacity: 0.7 }}>Abhi koi transaction nahi hai.</p>}
+          {history.map((h, i) => (
+            <div
+              key={i}
+              style={{
+                ...card,
+                marginTop: 10,
+                padding: 14,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: "bold" }}>{h.type}</div>
+                <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
+                  {new Date(h.created_at).toLocaleDateString()}
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontWeight: "bold" }}>Rs. {Number(h.amount).toFixed(2)}</div>
+                <div style={{ fontSize: 12, marginTop: 4, color: statusColor(h.status) }}>
+                  {h.status}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          <button
+            onClick={logOut}
+            style={{
+              marginTop: 24,
+              padding: "12px 18px",
+              borderRadius: 10,
+              border: "none",
+              fontSize: 16,
+            }}
+          >
+            Logout
+          </button>
+        </div>
+      )}
+
+      <nav
         style={{
-          marginTop: 24,
-          padding: "12px 18px",
-          borderRadius: 10,
-          border: "none",
-          fontSize: 16,
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          display: "flex",
+          background: "#0d2340",
+          borderTop: "1px solid #1d4373",
         }}
       >
-        Logout
-      </button>
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            style={{
+              flex: 1,
+              padding: "10px 0",
+              background: "none",
+              border: "none",
+              color: tab === t.id ? "#fff" : "#7f93ab",
+              fontSize: 12,
+              fontWeight: tab === t.id ? "bold" : "normal",
+            }}
+          >
+            <div style={{ fontSize: 22 }}>{t.icon}</div>
+            {t.label}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }
