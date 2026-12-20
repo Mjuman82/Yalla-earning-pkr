@@ -48,6 +48,7 @@ export default function Dashboard() {
   }
 
   const item = { padding: "10px 0", fontSize: 20 };
+  const link = { color: "#fff", textDecoration: "none" };
 
   return (
     <main
@@ -80,13 +81,21 @@ export default function Dashboard() {
       <h2 style={{ marginTop: 32 }}>My Account</h2>
 
       <div style={item}>
-        <a href="/tasks" style={{ color: "#fff", textDecoration: "none" }}>
+        <a href="/tasks" style={link}>
           Daily Tasks →
         </a>
       </div>
       <div style={item}>My Referrals</div>
-      <div style={item}>Deposit</div>
-      <div style={item}>Withdraw</div>
+      <div style={item}>
+        <a href="/deposit" style={link}>
+          Deposit →
+        </a>
+      </div>
+      <div style={item}>
+        <a href="/withdraw" style={link}>
+          Withdraw →
+        </a>
+      </div>
       <div style={item}>Transaction History</div>
 
       <button
@@ -95,17 +104,8 @@ export default function Dashboard() {
           marginTop: 24,
           padding: "12px 18px",
           borderRadius: 10,
-          <div style={item}>
-  <a href="/deposit" style={{ color: "#fff", textDecoration: "none" }}>
-    Deposit →
-  </a>
-</div>
-<div style={item}>
-  <a href="/withdraw" style={{ color: "#fff", textDecoration: "none" }}>
-    Withdraw →
-  </a>
-</div>
-          
+          border: "none",
+          fontSize: 16,
         }}
       >
         Logout
