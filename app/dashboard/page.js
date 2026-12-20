@@ -30,18 +30,11 @@ export default function Dashboard() {
       }
       setUser(data.user);
 
-      const { data: profile, error: pErr } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("balance")
         .eq("id", data.user.id)
         .single();
-
-      alert(
-        "URL: " + process.env.NEXT_PUBLIC_SUPABASE_URL +
-        "\nID: " + data.user.id +
-        "\nBalance: " + (profile ? profile.balance : "none") +
-        "\nError: " + (pErr ? pErr.message : "none")
-      );
 
       if (profile) setBalance(Number(profile.balance));
 
