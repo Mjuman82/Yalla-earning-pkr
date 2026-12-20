@@ -129,6 +129,38 @@ export default function Dashboard() {
   const statusColor = (s) =>
     s === "approved" ? "#95f2b0" : s === "pending" ? "#ffd166" : "#ff9f9f";
 
+  const inviteBanner = (
+    <div
+      onClick={() => setTab("tasks")}
+      style={{
+        ...card,
+        marginTop: 24,
+        padding: 28,
+        textAlign: "center",
+        cursor: "pointer",
+      }}
+    >
+      <div style={{ fontSize: 26, fontWeight: "bold" }}>
+        Invite more earn more
+      </div>
+      <div style={{ marginTop: 8, opacity: 0.85 }}>
+        Dosto ko invite karein aur Rs. 5000 tak kamayein
+      </div>
+      <div
+        style={{
+          marginTop: 16,
+          background: "#fff",
+          color: DARK,
+          borderRadius: 12,
+          padding: "12px 0",
+          fontWeight: "bold",
+        }}
+      >
+        Invite Now →
+      </div>
+    </div>
+  );
+
   const tabs = [
     { id: "home", icon: "🏠", label: "Home" },
     { id: "tasks", icon: "✅", label: "Tasks" },
@@ -151,21 +183,23 @@ export default function Dashboard() {
 
       {tab === "home" && (
         <div>
-          <div style={card}>
-            <div style={{ fontSize: 18, fontWeight: "bold" }}>Your Balance</div>
-            <div style={{ fontSize: 40, fontWeight: "bold", marginTop: 12 }}>
+          <div style={{ ...card, marginTop: 20, padding: 24 }}>
+            <div style={{ fontSize: 16, opacity: 0.85 }}>Balance</div>
+            <div style={{ fontSize: 40, fontWeight: "bold", marginTop: 8 }}>
               Rs. {balance.toFixed(2)}
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
-            <a href="/deposit" style={bigBtn}>
+          <div style={{ display: "flex", gap: 16, marginTop: 24 }}>
+            <a href="/deposit" style={{ ...bigBtn, padding: "24px 0", fontSize: 18 }}>
               Deposit
             </a>
-            <a href="/withdraw" style={bigBtn}>
+            <a href="/withdraw" style={{ ...bigBtn, padding: "24px 0", fontSize: 18 }}>
               Withdraw
             </a>
           </div>
+
+          {inviteBanner}
         </div>
       )}
 
@@ -266,6 +300,8 @@ export default function Dashboard() {
               {user.email}
             </div>
           </div>
+
+          {inviteBanner}
 
           <h2 style={{ marginTop: 24 }}>Transaction History</h2>
           {history.length === 0 && (
