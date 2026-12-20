@@ -13,6 +13,12 @@ const DARK = "#1b4332";
 const CARD = "#2d6a4f";
 const LINE = "#95d5b2";
 
+const REFERRAL_TASKS = [
+  { invite: 5, reward: 1000 },
+  { invite: 10, reward: 1500 },
+  { invite: 20, reward: 5000 },
+];
+
 export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [balance, setBalance] = useState(0);
@@ -20,6 +26,7 @@ export default function Dashboard() {
   const [tab, setTab] = useState("home");
   const [history, setHistory] = useState([]);
   const [copied, setCopied] = useState(false);
+  const [referralCount, setReferralCount] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -52,6 +59,13 @@ export default function Dashboard() {
         ...(wd || []).map((d) => ({ ...d, type: "Withdraw" })),
       ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setHistory(all);
+
+      // Referral count: profiles table mein "referred_by" column chahiye
+      const { count } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("referred_by", data.user.id);
+      setReferralCount(count || 0);
 
       setLoading(false);
     }
@@ -151,19 +165,45 @@ export default function Dashboard() {
       {tab === "tasks" && (
         <div>
           <div style={card}>
-            <div style={{ fontSize: 18, fontWeight: "bold" }}>Daily Tasks</div>
-            <a
-              href="/tasks"
-              style={{
-                ...bigBtn,
-                display: "block",
-                marginTop: 12,
-                background: "#fff",
-                color: DARK,
-              }}
-            >
-              Tasks kholein →
-            </a>
+            <div style={{ fontSize: 18, fontWeight: "bold" }}>Referral Tasks</div>
+            <div style={{ opacity: 0.8, marginTop: 6 }}>
+              Aapke invites: {referralCount}
+            </div>
+
+            {REFERRAL_TASKS.map((t) => {
+              const done = referralCount >= t.invite;
+              return (
+                <div
+                  key={t.invite}
+                  style={{
+                    background: "#fff",
+                    color: DARK,
+                    borderRadius: 14,
+                    padding: 14,
+                    marginTop: 12,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: "bold" }}>Invite {t.invite}</div>
+                    <div>Earn Rs. {t.reward}</div>
+                    <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
+                      {Math.min(referralCount, t.invite)}/{t.invite} invited
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      fontWeight: "bold",
+                      color: done ? "#2e7d32" : "#999",
+                    }}
+                  >
+                    {done ? "Done ✓" : "Pending"}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div style={card}>
@@ -204,11 +244,15 @@ export default function Dashboard() {
         <div>
           <div style={card}>
             <div style={{ opacity: 0.8 }}>Email</div>
-            <div style={{ fontSize: 18, fontWeight: "bold", marginTop: 6 }}>{user.email}</div>
+            <div style={{ fontSize: 18, fontWeight: "bold", marginTop: 6 }}>
+              {user.email}
+            </div>
           </div>
 
           <h2 style={{ marginTop: 24 }}>Transaction History</h2>
-          {history.length === 0 && <p style={{ opacity: 0.7 }}>Abhi koi transaction nahi hai.</p>}
+          {history.length === 0 && (
+            <p style={{ opacity: 0.7 }}>Abhi koi transaction nahi hai.</p>
+          )}
           {history.map((h, i) => (
             <div
               key={i}
@@ -228,8 +272,16 @@ export default function Dashboard() {
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontWeight: "bold" }}>Rs. {Number(h.amount).toFixed(2)}</div>
-                <div style={{ fontSize: 12, marginTop: 4, color: statusColor(h.status) }}>
+                <div style={{ fontWeight: "bold" }}>
+                  Rs. {Number(h.amount).toFixed(2)}
+                </div>
+                <div
+                  style={{
+                    fontSize: 12,
+                    marginTop: 4,
+                    color: statusColor(h.status),
+                  }}
+                >
                   {h.status}
                 </div>
               </div>
