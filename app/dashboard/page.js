@@ -28,6 +28,7 @@ export default function Dashboard() {
   const [copied, setCopied] = useState(false);
   const [referralCount, setReferralCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
+  const [notices, setNotices] = useState([]);
 
   useEffect(() => {
     async function load() {
@@ -48,11 +49,11 @@ export default function Dashboard() {
 
       const { data: dep } = await supabase
         .from("deposits")
-        .select("amount,status,created_at")
+        .select("id,amount,status,created_at")
         .eq("user_id", data.user.id);
       const { data: wd } = await supabase
         .from("withdrawals")
-        .select("amount,status,created_at")
+        .select("id,amount,status,created_at")
         .eq("user_id", data.user.id);
 
       const all = [
@@ -60,6 +61,20 @@ export default function Dashboard() {
         ...(wd || []).map((d) => ({ ...d, type: "Withdraw" })),
       ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setHistory(all);
+
+      // Approved notifications (jo user ne abhi tak dekhe nahi)
+      let seen = [];
+      try {
+        seen = JSON.parse(localStorage.getItem("seen_approved") || "[]");
+      } catch (e) {}
+      const fresh = all
+        .filter((x) => x.status === "approved" && !seen.includes(x.type + x.id))
+        .map((x) => ({
+          key: x.type + x.id,
+          text:
+            x.type + " Rs. " + Number(x.amount).toFixed(2) + " approve ho gaya",
+        }));
+      setNotices(fresh);
 
       // Referral: signup par saved ref ko database mein likho, phir count lo
       try {
@@ -78,6 +93,15 @@ export default function Dashboard() {
     }
     load();
   }, []);
+
+  function dismissNotices() {
+    try {
+      const seen = JSON.parse(localStorage.getItem("seen_approved") || "[]");
+      const all = [...seen, ...notices.map((n) => n.key)];
+      localStorage.setItem("seen_approved", JSON.stringify(all));
+    } catch (e) {}
+    setNotices([]);
+  }
 
   async function logOut() {
     await supabase.auth.signOut();
@@ -180,6 +204,30 @@ export default function Dashboard() {
     >
       {globalCss}
       <h1 style={{ margin: 0 }}>Yalla Earning PKR</h1>
+
+      {notices.length > 0 && (
+        <div style={{ ...card, background: "#2e7d32", marginTop: 16 }}>
+          {notices.map((n) => (
+            <div key={n.key} style={{ marginTop: 6, fontWeight: "bold" }}>
+              ✅ {n.text}
+            </div>
+          ))}
+          <button
+            onClick={dismissNotices}
+            style={{
+              marginTop: 12,
+              padding: "8px 18px",
+              borderRadius: 10,
+              border: "none",
+              fontWeight: "bold",
+              background: "#fff",
+              color: DARK,
+            }}
+          >
+            OK
+          </button>
+        </div>
+      )}
 
       {tab === "home" && (
         <div>
