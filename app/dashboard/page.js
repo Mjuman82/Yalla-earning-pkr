@@ -60,12 +60,16 @@ export default function Dashboard() {
       ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setHistory(all);
 
-      // Referral count: profiles table mein "referred_by" column chahiye
-      const { count } = await supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("referred_by", data.user.id);
-      setReferralCount(count || 0);
+      // Referral: signup par saved ref ko database mein likho, phir count lo
+      try {
+        const savedRef = localStorage.getItem("ref");
+        if (savedRef) {
+          await supabase.rpc("set_referrer", { ref: savedRef });
+          localStorage.removeItem("ref");
+        }
+      } catch (e) {}
+      const { data: cnt } = await supabase.rpc("my_referral_count");
+      setReferralCount(cnt || 0);
 
       setLoading(false);
     }
