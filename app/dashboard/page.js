@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,6 +7,11 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
+
+const BG = "#d8f3dc";
+const DARK = "#1b4332";
+const CARD = "#2d6a4f";
+const LINE = "#95d5b2";
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -71,16 +75,20 @@ export default function Dashboard() {
     } catch (e) {}
   }
 
+  const globalCss = <style>{`body{margin:0;background:${BG}}`}</style>;
+
   if (loading) {
     return (
-      <main style={{ minHeight: "100vh", background: "#081423", color: "#fff", padding: 24 }}>
+      <main style={{ minHeight: "100vh", background: BG, color: DARK, padding: 24 }}>
+        {globalCss}
         Loading...
       </main>
     );
   }
 
   const card = {
-    background: "#13345a",
+    background: CARD,
+    color: "#fff",
     borderRadius: 20,
     padding: 20,
     marginTop: 16,
@@ -89,15 +97,15 @@ export default function Dashboard() {
     flex: 1,
     padding: "14px 0",
     borderRadius: 12,
-    background: "#fff",
-    color: "#081423",
+    background: DARK,
+    color: "#fff",
     textAlign: "center",
     fontWeight: "bold",
     fontSize: 16,
     textDecoration: "none",
   };
   const statusColor = (s) =>
-    s === "approved" ? "#2ecc71" : s === "pending" ? "#f5a623" : "#e74c3c";
+    s === "approved" ? "#95f2b0" : s === "pending" ? "#ffd166" : "#ff9f9f";
 
   const tabs = [
     { id: "home", icon: "🏠", label: "Home" },
@@ -109,13 +117,14 @@ export default function Dashboard() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#081423",
-        color: "#fff",
+        background: BG,
+        color: DARK,
         padding: 24,
         paddingBottom: 100,
         fontFamily: "sans-serif",
       }}
     >
+      {globalCss}
       <h1 style={{ margin: 0 }}>Yalla Earning PKR</h1>
 
       {tab === "home" && (
@@ -142,7 +151,16 @@ export default function Dashboard() {
         <div>
           <div style={card}>
             <div style={{ fontSize: 18, fontWeight: "bold" }}>Daily Tasks</div>
-            <a href="/tasks" style={{ ...bigBtn, display: "block", marginTop: 12 }}>
+            <a
+              href="/tasks"
+              style={{
+                ...bigBtn,
+                display: "block",
+                marginTop: 12,
+                background: "#fff",
+                color: DARK,
+              }}
+            >
               Tasks kholein →
             </a>
           </div>
@@ -153,7 +171,7 @@ export default function Dashboard() {
               style={{
                 marginTop: 12,
                 padding: 12,
-                background: "#0d2340",
+                background: "#1b4332",
                 borderRadius: 10,
                 fontSize: 14,
                 wordBreak: "break-all",
@@ -171,8 +189,8 @@ export default function Dashboard() {
                 fontSize: 16,
                 fontWeight: "bold",
                 width: "100%",
-                background: copied ? "#2ecc71" : "#fff",
-                color: "#081423",
+                background: copied ? "#95f2b0" : "#fff",
+                color: DARK,
               }}
             >
               {copied ? "Copied ✓" : "Copy Link"}
@@ -225,6 +243,8 @@ export default function Dashboard() {
               borderRadius: 10,
               border: "none",
               fontSize: 16,
+              background: DARK,
+              color: "#fff",
             }}
           >
             Logout
@@ -239,8 +259,8 @@ export default function Dashboard() {
           right: 0,
           bottom: 0,
           display: "flex",
-          background: "#0d2340",
-          borderTop: "1px solid #1d4373",
+          background: "#fff",
+          borderTop: "1px solid " + LINE,
         }}
       >
         {tabs.map((t) => (
@@ -252,7 +272,7 @@ export default function Dashboard() {
               padding: "10px 0",
               background: "none",
               border: "none",
-              color: tab === t.id ? "#fff" : "#7f93ab",
+              color: tab === t.id ? DARK : "#74a58b",
               fontSize: 12,
               fontWeight: tab === t.id ? "bold" : "normal",
             }}
