@@ -95,8 +95,17 @@ export default function Dashboard() {
           marginTop: 24,
           padding: "12px 18px",
           borderRadius: 10,
-          border: "none",
-          fontSize: 16,
+          <div style={item}>
+  <a href="/deposit" style={{ color: "#fff", textDecoration: "none" }}>
+    Deposit →
+  </a>
+</div>
+<div style={item}>
+  <a href="/withdraw" style={{ color: "#fff", textDecoration: "none" }}>
+    Withdraw →
+  </a>
+</div>
+          
         }}
       >
         Logout
