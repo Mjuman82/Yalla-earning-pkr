@@ -18,6 +18,7 @@ export default function Deposit() {
   const [trxId, setTrxId] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -30,6 +31,16 @@ export default function Deposit() {
     }
     load();
   }, []);
+
+  async function copyNumber() {
+    try {
+      await navigator.clipboard.writeText(PAY_NUMBER);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      setMsg("Copy nahi hua, number khud copy kar lein.");
+    }
+  }
 
   async function submit() {
     setMsg("");
@@ -87,7 +98,32 @@ export default function Deposit() {
       <div style={{ background: "#13345a", borderRadius: 20, padding: 20 }}>
         <div style={{ opacity: 0.8 }}>Is account par payment bhejein:</div>
         <div style={{ fontSize: 20, fontWeight: "bold", marginTop: 8 }}>{PAY_METHOD}</div>
-        <div style={{ fontSize: 24, fontWeight: "bold", marginTop: 4 }}>{PAY_NUMBER}</div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: 4,
+          }}
+        >
+          <div style={{ fontSize: 24, fontWeight: "bold" }}>{PAY_NUMBER}</div>
+          <button
+            onClick={copyNumber}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 8,
+              border: "none",
+              fontSize: 14,
+              fontWeight: "bold",
+              background: copied ? "#2ecc71" : "#fff",
+              color: "#081423",
+            }}
+          >
+            {copied ? "Copied ✓" : "Copy"}
+          </button>
+        </div>
+
         <div style={{ opacity: 0.8, marginTop: 4 }}>{PAY_NAME}</div>
       </div>
 
