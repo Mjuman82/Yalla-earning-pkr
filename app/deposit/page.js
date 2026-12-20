@@ -8,10 +8,9 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
-// Apna payment number / account yahan likhein
-const PAY_METHOD = "JazzCash / Easypaisa";
-const PAY_NUMBER = "03XX-XXXXXXX";
-const PAY_NAME = "Account Name";
+const PAY_METHOD = "Easypaisa";
+const PAY_NUMBER = "03181582851";
+const PAY_NAME = "Muhammad Juman";
 
 export default function Deposit() {
   const [user, setUser] = useState(null);
