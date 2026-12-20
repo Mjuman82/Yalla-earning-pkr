@@ -27,6 +27,7 @@ export default function Dashboard() {
   const [history, setHistory] = useState([]);
   const [copied, setCopied] = useState(false);
   const [referralCount, setReferralCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -70,6 +71,8 @@ export default function Dashboard() {
       } catch (e) {}
       const { data: cnt } = await supabase.rpc("my_referral_count");
       setReferralCount(cnt || 0);
+      const { data: pend } = await supabase.rpc("my_pending_referral_count");
+      setPendingCount(pend || 0);
 
       setLoading(false);
     }
@@ -171,7 +174,7 @@ export default function Dashboard() {
           <div style={card}>
             <div style={{ fontSize: 18, fontWeight: "bold" }}>Referral Tasks</div>
             <div style={{ opacity: 0.8, marginTop: 6 }}>
-              Aapke invites: {referralCount}
+              Valid invites (deposit approved): {referralCount}
             </div>
 
             {REFERRAL_TASKS.map((t) => {
@@ -208,6 +211,17 @@ export default function Dashboard() {
                 </div>
               );
             })}
+          </div>
+
+          <div style={card}>
+            <div style={{ fontSize: 18, fontWeight: "bold" }}>Pending Referrals</div>
+            <div style={{ fontSize: 32, fontWeight: "bold", marginTop: 8 }}>
+              {pendingCount}
+            </div>
+            <div style={{ opacity: 0.8, marginTop: 6, fontSize: 14 }}>
+              Ye log signup kar chuke hain, lekin inka deposit abhi approve
+              nahi hua. Approve hote hi ye valid invites mein chale jayenge.
+            </div>
           </div>
 
           <div style={card}>
