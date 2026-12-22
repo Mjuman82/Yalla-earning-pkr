@@ -8,8 +8,8 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
-const PAY_NUMBER = "03272026056";
-const PAY_NAME = "khatoon";
+const PAY_NUMBER = "03032753056";
+const PAY_NAME = "altaf kan";
 
 const USDT_WALLET =
   "0xc691f1d8982ad581b85969a7c68cfe1cf447ac85";
