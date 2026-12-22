@@ -24,7 +24,7 @@ export default function Deposit() {
   const [trxId, setTrxId] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -41,11 +41,19 @@ export default function Deposit() {
     load();
   }, []);
 
-  async function copyText(value) {
+  function goBack() {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/dashboard";
+    }
+  }
+
+  async function copyText(value, type) {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(type);
+      setTimeout(() => setCopied(""), 2000);
     } catch (e) {
       setMsg("Copy nahi hua. Khud copy karein.");
     }
@@ -129,12 +137,19 @@ export default function Deposit() {
       fontFamily: "sans-serif"
     }}>
 
-      <a href="/dashboard" style={{
-        color: "#fff",
-        textDecoration: "none"
-      }}>
-        ← Dashboard
-      </a>
+      <button
+        onClick={goBack}
+        style={{
+          background: "transparent",
+          color: "#fff",
+          border: "none",
+          fontSize: 18,
+          padding: 0,
+          cursor: "pointer"
+        }}
+      >
+        ← Back
+      </button>
 
       <h1>Deposit</h1>
 
@@ -192,8 +207,14 @@ export default function Deposit() {
 
             <h2>{PAY_NUMBER}</h2>
 
-            <button onClick={() => copyText(PAY_NUMBER)}>
-              {copied ? "Copied ✓" : "Copy Number"}
+            <button
+              onClick={() => copyText(PAY_NUMBER, "jazz")}
+              style={{
+                padding: 10,
+                borderRadius: 8
+              }}
+            >
+              {copied === "jazz" ? "Copied ✓" : "Copy Number"}
             </button>
 
             <p>Account Name: {PAY_NAME}</p>
@@ -217,14 +238,14 @@ export default function Deposit() {
             </div>
 
             <button
-              onClick={() => copyText(USDT_WALLET)}
+              onClick={() => copyText(USDT_WALLET, "usdt")}
               style={{
                 marginTop: 12,
                 padding: 10,
                 borderRadius: 8
               }}
             >
-              {copied ? "Copied ✓" : "Copy Wallet Address"}
+              {copied === "usdt" ? "Copied ✓" : "Copy Wallet Address"}
             </button>
 
             <p>Minimum Deposit: 2 USDT</p>
