@@ -8,9 +8,9 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
-const PAY_METHOD = "Easypaisa";
-const PAY_NUMBER = "03181582851";
-const PAY_NAME = "Muhammad Juman";
+const PAY_METHOD = "jazzcash";
+const PAY_NUMBER = "03272026056";
+const PAY_NAME = "khatoon";
 
 export default function Deposit() {
   const [user, setUser] = useState(null);
