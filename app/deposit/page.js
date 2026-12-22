@@ -8,12 +8,18 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
-const PAY_METHOD = "jazzcash";
 const PAY_NUMBER = "03272026056";
 const PAY_NAME = "khatoon";
 
+const USDT_WALLET =
+  "0xc691f1d8982ad581b85969a7c68cfe1cf447ac85";
+
+const RATE = 280;
+const MIN_USDT = 2;
+
 export default function Deposit() {
   const [user, setUser] = useState(null);
+  const [method, setMethod] = useState("jazzcash");
   const [amount, setAmount] = useState("");
   const [trxId, setTrxId] = useState("");
   const [msg, setMsg] = useState("");
@@ -23,43 +29,72 @@ export default function Deposit() {
   useEffect(() => {
     async function load() {
       const { data } = await supabase.auth.getUser();
+
       if (!data.user) {
         window.location.href = "/login";
         return;
       }
+
       setUser(data.user);
     }
+
     load();
   }, []);
 
-  async function copyNumber() {
+  async function copyText(value) {
     try {
-      await navigator.clipboard.writeText(PAY_NUMBER);
+      await navigator.clipboard.writeText(value);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (e) {
-      setMsg("Copy nahi hua, number khud copy kar lein.");
+      setMsg("Copy nahi hua. Khud copy karein.");
     }
   }
 
   async function submit() {
     setMsg("");
+
     const amt = Number(amount);
-    if (!amt || amt <= 0) return setMsg("Sahi amount likhein.");
-    if (!trxId.trim()) return setMsg("Transaction ID likhein.");
+
+    if (!Number.isFinite(amt) || amt <= 0) {
+      return setMsg("Sahi amount likhein.");
+    }
+
+    if (method === "usdt" && amt < MIN_USDT) {
+      return setMsg("Minimum USDT deposit 2 USDT hai.");
+    }
+
+    if (!trxId.trim()) {
+      return setMsg("Transaction ID likhein.");
+    }
+
+    if (!user) return;
 
     setBusy(true);
-    const { error } = await supabase.from("deposits").insert({
+
+    const depositData = {
       user_id: user.id,
-      amount: amt,
+      amount: method === "usdt" ? amt * RATE : amt,
       trx_id: trxId.trim(),
-    });
+      payment_method: method,
+    };
+
+    const { error } = await supabase
+      .from("deposits")
+      .insert(depositData);
+
     setBusy(false);
 
-    if (error) return setMsg("Error: " + error.message);
+    if (error) {
+      return setMsg("Error: " + error.message);
+    }
+
     setAmount("");
     setTrxId("");
-    setMsg("Request bhej di gayi. Approval ke baad balance add hoga.");
+
+    setMsg(
+      "Deposit request bhej di gayi. Admin approval ke baad balance add hoga."
+    );
   }
 
   const input = {
@@ -74,72 +109,164 @@ export default function Deposit() {
 
   if (!user) {
     return (
-      <main style={{ minHeight: "100vh", background: "#081423", color: "#fff", padding: 24 }}>
+      <main style={{
+        minHeight: "100vh",
+        background: "#081423",
+        color: "#fff",
+        padding: 24
+      }}>
         Loading...
       </main>
     );
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#081423",
+    <main style={{
+      minHeight: "100vh",
+      background: "#081423",
+      color: "#fff",
+      padding: 24,
+      fontFamily: "sans-serif"
+    }}>
+
+      <a href="/dashboard" style={{
         color: "#fff",
-        padding: 24,
-        fontFamily: "sans-serif",
-      }}
-    >
-      <a href="/dashboard" style={{ color: "#fff", textDecoration: "none" }}>
+        textDecoration: "none"
+      }}>
         ← Dashboard
       </a>
+
       <h1>Deposit</h1>
 
-      <div style={{ background: "#13345a", borderRadius: 20, padding: 20 }}>
-        <div style={{ opacity: 0.8 }}>Is account par payment bhejein:</div>
-        <div style={{ fontSize: 20, fontWeight: "bold", marginTop: 8 }}>{PAY_METHOD}</div>
-
-        <div
+      <div style={{
+        display: "flex",
+        gap: 10,
+        marginBottom: 20
+      }}>
+        <button
+          onClick={() => {
+            setMethod("jazzcash");
+            setMsg("");
+          }}
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: 4,
+            flex: 1,
+            padding: 14,
+            borderRadius: 10,
+            border: "none",
+            background: method === "jazzcash" ? "#2ecc71" : "#13345a",
+            color: "#fff",
+            fontWeight: "bold"
           }}
         >
-          <div style={{ fontSize: 24, fontWeight: "bold" }}>{PAY_NUMBER}</div>
-          <button
-            onClick={copyNumber}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 8,
-              border: "none",
-              fontSize: 14,
-              fontWeight: "bold",
-              background: copied ? "#2ecc71" : "#fff",
-              color: "#081423",
-            }}
-          >
-            {copied ? "Copied ✓" : "Copy"}
-          </button>
-        </div>
+          JazzCash
+        </button>
 
-        <div style={{ opacity: 0.8, marginTop: 4 }}>{PAY_NAME}</div>
+        <button
+          onClick={() => {
+            setMethod("usdt");
+            setMsg("");
+          }}
+          style={{
+            flex: 1,
+            padding: 14,
+            borderRadius: 10,
+            border: "none",
+            background: method === "usdt" ? "#2ecc71" : "#13345a",
+            color: "#fff",
+            fontWeight: "bold"
+          }}
+        >
+          USDT BEP20
+        </button>
+      </div>
+
+      <div style={{
+        background: "#13345a",
+        borderRadius: 20,
+        padding: 20
+      }}>
+
+        {method === "jazzcash" ? (
+          <>
+            <div>JazzCash account par payment bhejein:</div>
+
+            <h2>{PAY_NUMBER}</h2>
+
+            <button onClick={() => copyText(PAY_NUMBER)}>
+              {copied ? "Copied ✓" : "Copy Number"}
+            </button>
+
+            <p>Account Name: {PAY_NAME}</p>
+            <p>Payment: JazzCash</p>
+          </>
+        ) : (
+          <>
+            <div>USDT payment details:</div>
+
+            <h2>USDT (BEP20)</h2>
+
+            <p>Network: BNB Smart Chain</p>
+
+            <div style={{
+              background: "#081423",
+              padding: 12,
+              borderRadius: 10,
+              wordBreak: "break-all"
+            }}>
+              {USDT_WALLET}
+            </div>
+
+            <button
+              onClick={() => copyText(USDT_WALLET)}
+              style={{
+                marginTop: 12,
+                padding: 10,
+                borderRadius: 8
+              }}
+            >
+              {copied ? "Copied ✓" : "Copy Wallet Address"}
+            </button>
+
+            <p>Minimum Deposit: 2 USDT</p>
+            <p>Exchange Rate: 1 USDT = Rs. 280</p>
+
+            <p style={{ color: "#ffd166" }}>
+              Sirf BEP20 network use karein.
+            </p>
+          </>
+        )}
       </div>
 
       <div style={{ marginTop: 24 }}>
-        <label>Amount (Rs.)</label>
+        <label>
+          {method === "usdt" ? "Amount (USDT)" : "Amount (Rs.)"}
+        </label>
+
         <input
           type="number"
+          min={method === "usdt" ? 2 : 1}
+          step="any"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           style={input}
         />
+
+        {method === "usdt" && Number(amount) >= 2 && (
+          <p>
+            PKR Value: Rs. {(Number(amount) * RATE).toFixed(2)}
+          </p>
+        )}
       </div>
 
       <div style={{ marginTop: 16 }}>
-        <label>Transaction ID</label>
-        <input value={trxId} onChange={(e) => setTrxId(e.target.value)} style={input} />
+        <label>Transaction ID / TXID</label>
+
+        <input
+          value={trxId}
+          onChange={(e) => setTrxId(e.target.value)}
+          style={input}
+          placeholder="Transaction ID likhein"
+        />
       </div>
 
       <button
@@ -147,17 +274,25 @@ export default function Deposit() {
         disabled={busy}
         style={{
           marginTop: 24,
-          padding: "12px 18px",
+          padding: 14,
           borderRadius: 10,
           border: "none",
           fontSize: 16,
           width: "100%",
+          fontWeight: "bold",
+          background: "#2ecc71",
+          color: "#081423"
         }}
       >
         {busy ? "Bhej rahe hain..." : "Submit Deposit"}
       </button>
 
-      {msg && <p style={{ marginTop: 16 }}>{msg}</p>}
+      {msg && (
+        <p style={{ marginTop: 16, color: "#ffd166" }}>
+          {msg}
+        </p>
+      )}
+
     </main>
   );
 }
