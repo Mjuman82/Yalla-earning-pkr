@@ -17,6 +17,12 @@ const USDT_WALLET =
 const RATE = 280;
 const MIN_USDT = 2;
 
+const BG = "#081c15";
+const DARK = "#1b4332";
+const CARD = "#2d6a4f";
+const GREEN = "#40916c";
+const LIGHT = "#d8f3dc";
+
 export default function Deposit() {
   const [user, setUser] = useState(null);
   const [method, setMethod] = useState("jazzcash");
@@ -107,19 +113,32 @@ export default function Deposit() {
 
   const input = {
     width: "100%",
-    padding: 12,
-    borderRadius: 10,
-    border: "none",
+    padding: 14,
+    borderRadius: 12,
+    border: "1px solid " + GREEN,
     fontSize: 16,
     marginTop: 8,
     boxSizing: "border-box",
+    background: "#fff",
+    color: "#111",
+    outline: "none",
+  };
+
+  const smallButton = {
+    padding: "11px 16px",
+    borderRadius: 10,
+    border: "none",
+    background: LIGHT,
+    color: DARK,
+    fontWeight: "bold",
+    fontSize: 14,
   };
 
   if (!user) {
     return (
       <main style={{
         minHeight: "100vh",
-        background: "#081423",
+        background: BG,
         color: "#fff",
         padding: 24
       }}>
@@ -131,9 +150,10 @@ export default function Deposit() {
   return (
     <main style={{
       minHeight: "100vh",
-      background: "#081423",
+      background: BG,
       color: "#fff",
       padding: 24,
+      paddingBottom: 40,
       fontFamily: "sans-serif"
     }}>
 
@@ -141,7 +161,7 @@ export default function Deposit() {
         onClick={goBack}
         style={{
           background: "transparent",
-          color: "#fff",
+          color: LIGHT,
           border: "none",
           fontSize: 18,
           padding: 0,
@@ -151,13 +171,14 @@ export default function Deposit() {
         ← Back
       </button>
 
-      <h1>Deposit</h1>
+      <h1 style={{ marginTop: 28 }}>Deposit</h1>
 
       <div style={{
         display: "flex",
         gap: 10,
         marginBottom: 20
       }}>
+
         <button
           onClick={() => {
             setMethod("jazzcash");
@@ -166,11 +187,12 @@ export default function Deposit() {
           style={{
             flex: 1,
             padding: 14,
-            borderRadius: 10,
-            border: "none",
-            background: method === "jazzcash" ? "#2ecc71" : "#13345a",
+            borderRadius: 12,
+            border: "1px solid " + GREEN,
+            background: method === "jazzcash" ? CARD : DARK,
             color: "#fff",
-            fontWeight: "bold"
+            fontWeight: "bold",
+            fontSize: 15
           }}
         >
           JazzCash
@@ -184,55 +206,63 @@ export default function Deposit() {
           style={{
             flex: 1,
             padding: 14,
-            borderRadius: 10,
-            border: "none",
-            background: method === "usdt" ? "#2ecc71" : "#13345a",
+            borderRadius: 12,
+            border: "1px solid " + GREEN,
+            background: method === "usdt" ? CARD : DARK,
             color: "#fff",
-            fontWeight: "bold"
+            fontWeight: "bold",
+            fontSize: 15
           }}
         >
           USDT BEP20
         </button>
+
       </div>
 
       <div style={{
-        background: "#13345a",
+        background: DARK,
+        border: "1px solid " + GREEN,
         borderRadius: 20,
         padding: 20
       }}>
 
         {method === "jazzcash" ? (
           <>
-            <div>JazzCash account par payment bhejein:</div>
+            <div style={{ color: LIGHT }}>
+              JazzCash account par payment bhejein:
+            </div>
 
-            <h2>{PAY_NUMBER}</h2>
+            <h2 style={{ fontSize: 25 }}>
+              {PAY_NUMBER}
+            </h2>
 
             <button
               onClick={() => copyText(PAY_NUMBER, "jazz")}
-              style={{
-                padding: 10,
-                borderRadius: 8
-              }}
+              style={smallButton}
             >
               {copied === "jazz" ? "Copied ✓" : "Copy Number"}
             </button>
 
             <p>Account Name: {PAY_NAME}</p>
-            <p>Payment: JazzCash</p>
+            <p>Payment Method: JazzCash</p>
           </>
         ) : (
           <>
-            <div>USDT payment details:</div>
+            <div style={{ color: LIGHT }}>
+              USDT payment details:
+            </div>
 
             <h2>USDT (BEP20)</h2>
 
             <p>Network: BNB Smart Chain</p>
 
             <div style={{
-              background: "#081423",
-              padding: 12,
-              borderRadius: 10,
-              wordBreak: "break-all"
+              background: BG,
+              border: "1px solid " + GREEN,
+              padding: 14,
+              borderRadius: 12,
+              wordBreak: "break-all",
+              lineHeight: 1.6
             }}>
               {USDT_WALLET}
             </div>
@@ -240,9 +270,8 @@ export default function Deposit() {
             <button
               onClick={() => copyText(USDT_WALLET, "usdt")}
               style={{
-                marginTop: 12,
-                padding: 10,
-                borderRadius: 8
+                ...smallButton,
+                marginTop: 12
               }}
             >
               {copied === "usdt" ? "Copied ✓" : "Copy Wallet Address"}
@@ -256,6 +285,7 @@ export default function Deposit() {
             </p>
           </>
         )}
+
       </div>
 
       <div style={{ marginTop: 24 }}>
@@ -270,16 +300,17 @@ export default function Deposit() {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           style={input}
+          placeholder={method === "usdt" ? "Minimum 2 USDT" : "Enter amount"}
         />
 
         {method === "usdt" && Number(amount) >= 2 && (
-          <p>
+          <p style={{ color: LIGHT, fontWeight: "bold" }}>
             PKR Value: Rs. {(Number(amount) * RATE).toFixed(2)}
           </p>
         )}
       </div>
 
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: 18 }}>
         <label>Transaction ID / TXID</label>
 
         <input
@@ -295,23 +326,31 @@ export default function Deposit() {
         disabled={busy}
         style={{
           marginTop: 24,
-          padding: 14,
-          borderRadius: 10,
+          padding: 16,
+          borderRadius: 12,
           border: "none",
-          fontSize: 16,
+          fontSize: 17,
           width: "100%",
           fontWeight: "bold",
-          background: "#2ecc71",
-          color: "#081423"
+          background: GREEN,
+          color: "#fff",
+          opacity: busy ? 0.7 : 1
         }}
       >
         {busy ? "Bhej rahe hain..." : "Submit Deposit"}
       </button>
 
       {msg && (
-        <p style={{ marginTop: 16, color: "#ffd166" }}>
+        <div style={{
+          marginTop: 18,
+          padding: 14,
+          borderRadius: 12,
+          background: DARK,
+          border: "1px solid " + GREEN,
+          color: LIGHT
+        }}>
           {msg}
-        </p>
+        </div>
       )}
 
     </main>
