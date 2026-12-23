@@ -245,6 +245,25 @@ export default function Deposit() {
               }}
             />
 
+            <a
+              href="/jazzcash-qr.jpg"
+              download="JazzCash-QR.jpg"
+              style={{
+                display: "block",
+                width: "fit-content",
+                margin: "15px auto",
+                padding: "13px 24px",
+                borderRadius: 10,
+                background: GREEN,
+                color: "#fff",
+                fontWeight: "bold",
+                textDecoration: "none",
+                textAlign: "center"
+              }}
+            >
+              ⬇ Download QR Code
+            </a>
+
             <p style={{
               textAlign: "center",
               color: LIGHT
