@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,9 +8,6 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
-
-const PAY_NUMBER = "03272026056";
-const PAY_NAME = "khatoon";
 
 const USDT_WALLET =
   "0xc691f1d8982ad581b85969a7c68cfe1cf447ac85";
@@ -229,22 +227,30 @@ export default function Deposit() {
         {method === "jazzcash" ? (
           <>
             <div style={{ color: LIGHT }}>
-              JazzCash account par payment bhejein:
+              JazzCash QR Code scan karke payment bhejein:
             </div>
 
-            <h2 style={{ fontSize: 25 }}>
-              {PAY_NUMBER}
-            </h2>
+            <img
+              src="/jazzcash-qr.png"
+              alt="JazzCash QR Code"
+              style={{
+                width: "100%",
+                maxWidth: 260,
+                display: "block",
+                margin: "20px auto",
+                borderRadius: 15,
+                background: "#fff",
+                padding: 10,
+                boxSizing: "border-box"
+              }}
+            />
 
-            <button
-              onClick={() => copyText(PAY_NUMBER, "jazz")}
-              style={smallButton}
-            >
-              {copied === "jazz" ? "Copied ✓" : "Copy Number"}
-            </button>
-
-            <p>Account Name: {PAY_NAME}</p>
-            <p>Payment Method: JazzCash</p>
+            <p style={{
+              textAlign: "center",
+              color: LIGHT
+            }}>
+              JazzCash se QR scan karein aur payment complete karein.
+            </p>
           </>
         ) : (
           <>
