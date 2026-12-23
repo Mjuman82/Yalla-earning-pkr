@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -232,7 +231,7 @@ export default function Deposit() {
             </div>
 
             <img
-              src="/jazcash-qr.jpg"
+              src="/jazzcash-qr.jpg"
               alt="JazzCash QR Code"
               style={{
                 width: "100%",
