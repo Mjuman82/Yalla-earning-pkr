@@ -130,6 +130,7 @@ export default function Deposit() {
     color: DARK,
     fontWeight: "bold",
     fontSize: 14,
+    cursor: "pointer",
   };
 
   if (!user) {
@@ -231,7 +232,7 @@ export default function Deposit() {
             </div>
 
             <img
-              src="/jazzcash-qr.png"
+              src="/jazcash-qr.jpg"
               alt="JazzCash QR Code"
               style={{
                 width: "100%",
