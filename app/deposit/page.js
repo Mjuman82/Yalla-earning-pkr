@@ -8,6 +8,9 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 );
 
+const PAY_NUMBER = "03272026056";
+const PAY_NAME = "khatoon";
+
 const USDT_WALLET =
   "0xc691f1d8982ad581b85969a7c68cfe1cf447ac85";
 
@@ -129,7 +132,6 @@ export default function Deposit() {
     color: DARK,
     fontWeight: "bold",
     fontSize: 14,
-    cursor: "pointer",
   };
 
   if (!user) {
@@ -227,49 +229,22 @@ export default function Deposit() {
         {method === "jazzcash" ? (
           <>
             <div style={{ color: LIGHT }}>
-              JazzCash QR Code scan karke payment bhejein:
+              JazzCash account par payment bhejein:
             </div>
 
-            <img
-              src="/jazzcash-qr.jpg"
-              alt="JazzCash QR Code"
-              style={{
-                width: "100%",
-                maxWidth: 260,
-                display: "block",
-                margin: "20px auto",
-                borderRadius: 15,
-                background: "#fff",
-                padding: 10,
-                boxSizing: "border-box"
-              }}
-            />
+            <h2 style={{ fontSize: 25 }}>
+              {PAY_NUMBER}
+            </h2>
 
-            <a
-              href="/jazzcash-qr.jpg"
-              download="JazzCash-QR.jpg"
-              style={{
-                display: "block",
-                width: "fit-content",
-                margin: "15px auto",
-                padding: "13px 24px",
-                borderRadius: 10,
-                background: GREEN,
-                color: "#fff",
-                fontWeight: "bold",
-                textDecoration: "none",
-                textAlign: "center"
-              }}
+            <button
+              onClick={() => copyText(PAY_NUMBER, "jazz")}
+              style={smallButton}
             >
-              ⬇ Download QR Code
-            </a>
+              {copied === "jazz" ? "Copied ✓" : "Copy Number"}
+            </button>
 
-            <p style={{
-              textAlign: "center",
-              color: LIGHT
-            }}>
-              JazzCash se QR scan karein aur payment complete karein.
-            </p>
+            <p>Account Name: {PAY_NAME}</p>
+            <p>Payment Method: JazzCash</p>
           </>
         ) : (
           <>
