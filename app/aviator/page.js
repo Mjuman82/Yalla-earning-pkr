@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef } from "react";
 
 export default function Aviator() {
-  const [balance, setBalance] = useState(null);
+  const [balance, setBalance] = useState(10000);
   const [bet, setBet] = useState(100);
   const [multiplier, setMultiplier] = useState(1);
   const [running, setRunning] = useState(false);
@@ -46,7 +46,7 @@ export default function Aviator() {
         setRunning(false);
         setPlaying(false);
         setMultiplier(crash);
-        setMessage("CRASHED! You lost your money bet.");
+        setMessage("CRASHED! You lost your virtual bet.");
         setHistory(h => [crash.toFixed(2) + "x", ...h].slice(0, 8));
       } else {
         setMultiplier(Number(current.current.toFixed(2)));
@@ -67,7 +67,7 @@ export default function Aviator() {
     setCashed(true);
     setRunning(false);
     setPlaying(false);
-    setMessage("You won " + win + " real money!");
+    setMessage("You won " + win + " virtual coins!");
     setHistory(h => [current.current.toFixed(2) + "x", ...h].slice(0, 8));
   }
 
@@ -129,7 +129,7 @@ export default function Aviator() {
         borderRadius:15,
         marginTop:18
       }}>
-        <label>Bet Amount (real money)</label>
+        <label>Bet Amount (Virtual Coins)</label>
 
         <input
           type="number"
@@ -216,7 +216,7 @@ export default function Aviator() {
         fontSize:12,
         marginTop:25
       }}>
-      
+        Demo Game • Virtual Coins Only • No Real Money
       </p>
     </main>
   );
