@@ -60,6 +60,30 @@ export default function Aviator() {
   const bettingEndRef = useRef(0);
   const roundIdRef = useRef(1);
 
+  const [sound, setSound] = useState(false);
+  const audioRef = useRef(null);
+
+  // Engine sound during flight
+  useEffect(() => {
+    const ctx = audioRef.current;
+    if (!sound || phase !== "flying" || !ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(70, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 20);
+    gain.gain.value = 0.05;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    return () => osc.stop();
+  }, [sound, phase]);
+
+  function toggleSound() {
+    if (!audioRef.current) audioRef.current = new AudioContext();
+    audioRef.current.resume();
+    setSound(!sound);
+  }
+
   function changePhase(next) {
     phaseRef.current = next;
     setPhase(next);
@@ -163,6 +187,9 @@ export default function Aviator() {
         <header className="topbar">
           <a href="/dashboard" className="back-link">← Dashboard</a>
           <div className="logo">✈ AVIATOR</div>
+          <button className="quick-bet" style={{ padding: "10px 14px" }} onClick={toggleSound}>
+            {sound ? "🔊" : "🔇"}
+          </button>
         </header>
 
         <section className="card center">
