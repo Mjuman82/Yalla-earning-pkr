@@ -12,45 +12,57 @@ export default function Aviator() {
   const [history, setHistory] = useState([]);
   const [result, setResult] = useState("");
   const [win, setWin] = useState(0);
-  const [flight, setFlight] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
 
-  const timer = useRef(null);
+  const frame = useRef(null);
+  const startTime = useRef(0);
   const current = useRef(1);
   const crash = useRef(2);
   const active = useRef(false);
   const betRef = useRef(100);
+  const balanceRef = useRef(10000);
+  const lastUpdate = useRef(0);
 
   useEffect(() => {
-    return () => clearInterval(timer.current);
+    return () => {
+      if (frame.current) {
+        cancelAnimationFrame(frame.current);
+      }
+    };
   }, []);
 
   const amount = Number(bet);
 
-  // Flight graph coordinates
-  const x = 35 + Math.min((multiplier - 1) * 72, 510);
-  const y = 260 - Math.min(
-    Math.pow(multiplier - 1, 1.55) * 17,
-    225
-  );
+  function stopAnimation() {
+    if (frame.current) {
+      cancelAnimationFrame(frame.current);
+      frame.current = null;
+    }
+  }
 
-  const graphPath = `M 35 260 C ${x * 0.28} 260, ${x * 0.65} ${y + 35}, ${x} ${y}`;
-
-  const fillPath = `${graphPath} L ${x} 290 L 35 290 Z`;
+  function addHistory(value, won) {
+    setHistory(h => [
+      { value, win: won },
+      ...h
+    ].slice(0, 15));
+  }
 
   function startGame() {
     if (
-      running ||
+      active.current ||
       !Number.isFinite(amount) ||
       amount < 1 ||
-      amount > balance
+      amount > balanceRef.current
     ) return;
 
     betRef.current = amount;
 
-    setBalance(b => b - amount);
+    balanceRef.current -= amount;
+    setBalance(balanceRef.current);
+
     setRunning(true);
     setMultiplier(1);
-    setFlight(0);
+    setElapsed(0);
     setWin(0);
     setResult("");
     setMessage("PLANE IS FLYING");
@@ -58,58 +70,104 @@ export default function Aviator() {
     current.current = 1;
     active.current = true;
 
+    // Demo crash point
     crash.current = Number(
-      (1.15 + Math.random() * 7).toFixed(2)
+      (1.10 + Math.random() * 9).toFixed(2)
     );
 
-    timer.current = setInterval(() => {
-      current.current += 0.012 + current.current * 0.002;
+    startTime.current = performance.now();
+    lastUpdate.current = 0;
 
-      const value = current.current;
+    function animate(now) {
+      if (!active.current) return;
+
+      const seconds = (now - startTime.current) / 1000;
+
+      // Smooth exponential multiplier
+      const value = Math.exp(seconds * 0.22);
 
       if (value >= crash.current) {
-        clearInterval(timer.current);
-        active.current = false;
+        current.current = crash.current;
 
         setMultiplier(crash.current);
+        setElapsed(seconds);
+
+        active.current = false;
+        frame.current = null;
+
         setRunning(false);
-        setMessage("FLEW AWAY!");
         setResult("CRASH");
+        setMessage("FLEW AWAY!");
 
-        setHistory(h => [
-          { value: crash.current, win: false },
-          ...h
-        ].slice(0, 12));
-
-      } else {
-        setMultiplier(Number(value.toFixed(2)));
-        setFlight(f => f + 1);
+        addHistory(crash.current, false);
+        return;
       }
-    }, 50);
+
+      current.current = value;
+
+      // Update visual state smoothly
+      if (now - lastUpdate.current >= 16) {
+        setMultiplier(Number(value.toFixed(2)));
+        setElapsed(seconds);
+        lastUpdate.current = now;
+      }
+
+      frame.current = requestAnimationFrame(animate);
+    }
+
+    frame.current = requestAnimationFrame(animate);
   }
 
   function cashOut() {
     if (!active.current) return;
 
-    active.current = false;
-    clearInterval(timer.current);
-
     const finalMultiplier = current.current;
+
+    // Prevent cashout after crash
+    if (finalMultiplier >= crash.current) return;
+
+    active.current = false;
+    stopAnimation();
+
     const winnings = Math.floor(
       betRef.current * finalMultiplier
     );
 
-    setBalance(b => b + winnings);
+    balanceRef.current += winnings;
+    setBalance(balanceRef.current);
+
+    setMultiplier(Number(finalMultiplier.toFixed(2)));
     setWin(winnings);
     setRunning(false);
-    setMessage("CASH OUT SUCCESSFUL!");
     setResult("WIN");
+    setMessage("CASH OUT SUCCESSFUL!");
 
-    setHistory(h => [
-      { value: finalMultiplier, win: true },
-      ...h
-    ].slice(0, 12));
+    addHistory(finalMultiplier, true);
   }
+
+  // Graph coordinates
+  const x = 45 + Math.min(
+    (elapsed / (elapsed + 5)) * 510,
+    510
+  );
+
+  const y = 260 - Math.min(
+    Math.log(multiplier) * 95,
+    220
+  );
+
+  const graphPath = `
+    M 45 260
+    C ${45 + (x - 45) * 0.25} 260,
+      ${45 + (x - 45) * 0.70} ${y + 35},
+      ${x} ${y}
+  `;
+
+  const fillPath = `
+    ${graphPath}
+    L ${x} 290
+    L 45 290 Z
+  `;
 
   return (
     <main className="aviator">
@@ -128,190 +186,243 @@ export default function Aviator() {
         }
 
         .topbar {
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          padding:12px 3px 17px;
-          border-bottom:1px solid #292d39;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 3px 17px;
+          border-bottom: 1px solid #292d39;
         }
 
         .logo {
-          color:#ff3549;
-          font-size:25px;
-          font-weight:900;
-          letter-spacing:2px;
+          color: #ff3549;
+          font-size: 25px;
+          font-weight: 900;
+          letter-spacing: 2px;
         }
 
         .back {
-          color:#b8bdc9;
-          text-decoration:none;
-          font-size:14px;
+          color: #b8bdc9;
+          text-decoration: none;
+          font-size: 14px;
         }
 
         .balance-card {
-          margin:16px 0;
-          padding:17px;
-          background:#191c27;
-          border:1px solid #34394a;
-          border-radius:13px;
-          text-align:center;
+          margin: 16px 0;
+          padding: 17px;
+          background: #191c27;
+          border: 1px solid #34394a;
+          border-radius: 15px;
+          text-align: center;
         }
 
         .balance-card small {
-          color:#a9afbf;
-          letter-spacing:1px;
+          color: #a9afbf;
+          letter-spacing: 1px;
         }
 
         .balance-card h1 {
-          color:#ffca60;
-          font-size:34px;
-          margin:10px 0 0;
+          color: #ffca60;
+          font-size: 36px;
+          margin: 10px 0 0;
         }
 
         .game {
-          position:relative;
-          width:100%;
-          height:340px;
-          overflow:hidden;
-          border:1px solid #353b4b;
-          border-radius:15px;
+          position: relative;
+          width: 100%;
+          height: 420px;
+          overflow: hidden;
+          border: 1px solid #353b4b;
+          border-radius: 17px;
           background:
-            radial-gradient(ellipse at 25% 100%,#202536,#10131d 65%);
+            radial-gradient(
+              ellipse at 35% 100%,
+              #24283a,
+              #10131d 75%
+            );
         }
 
         .game svg {
-          width:100%;
-          height:100%;
-          display:block;
+          width: 100%;
+          height: 100%;
+          display: block;
         }
 
         .multiplier {
-          position:absolute;
-          top:31%;
-          left:0;
-          width:100%;
-          text-align:center;
-          font-size:clamp(50px,13vw,78px);
-          font-weight:900;
-          letter-spacing:-3px;
-          color:white;
-          text-shadow:0 0 25px #ff304c66;
-          pointer-events:none;
+          position: absolute;
+          top: 38%;
+          left: 0;
+          width: 100%;
+          text-align: center;
+          font-size: clamp(48px, 13vw, 82px);
+          font-weight: 900;
+          letter-spacing: -3px;
+          color: white;
+          text-shadow: 0 0 30px #ff304c88;
+          pointer-events: none;
+          z-index: 3;
         }
 
         .status {
-          position:absolute;
-          top:17px;
-          left:0;
-          width:100%;
-          text-align:center;
-          font-size:12px;
-          letter-spacing:2px;
-          color:#b8bdc9;
-          z-index:3;
+          position: absolute;
+          top: 20px;
+          left: 0;
+          width: 100%;
+          text-align: center;
+          font-size: 13px;
+          letter-spacing: 3px;
+          color: #b8bdc9;
+          z-index: 3;
         }
 
         .plane {
-          transform-origin:center;
-          filter:drop-shadow(0 0 8px #ff304c);
+          filter: drop-shadow(0 0 12px #ff304c);
+        }
+
+        .plane-icon {
+          animation: planeFloat .4s ease-in-out infinite alternate;
+        }
+
+        @keyframes planeFloat {
+          from {
+            transform: translateY(-2px);
+          }
+          to {
+            transform: translateY(2px);
+          }
         }
 
         .crashed {
-          animation: crashFlash .35s ease-in-out 2;
+          animation: crashFlash .35s ease-in-out 3;
         }
 
         @keyframes crashFlash {
-          0%,100% { background-color:#10131d; }
-          50% { background-color:#631722; }
+          0%,100% { filter: brightness(1); }
+          50% { filter: brightness(1.8); }
         }
 
         .panel {
-          background:#191c27;
-          border:1px solid #34394a;
-          border-radius:14px;
-          padding:16px;
-          margin-top:15px;
+          background: #191c27;
+          border: 1px solid #34394a;
+          border-radius: 15px;
+          padding: 17px;
+          margin-top: 15px;
         }
 
         .panel label {
-          color:#b7bdcb;
-          font-size:13px;
+          color: #b7bdcb;
+          font-size: 13px;
         }
 
         .bet-input {
-          width:100%;
-          background:#0d1018;
-          border:1px solid #454b5e;
-          border-radius:9px;
-          color:white;
-          font-size:20px;
-          padding:15px;
-          margin-top:10px;
-          outline:none;
+          width: 100%;
+          background: #0d1018;
+          border: 1px solid #454b5e;
+          border-radius: 10px;
+          color: white;
+          font-size: 21px;
+          padding: 16px;
+          margin-top: 12px;
+          outline: none;
+        }
+
+        .bet-input:focus {
+          border-color: #ff465a;
         }
 
         .quick {
-          display:flex;
-          gap:8px;
-          margin-top:11px;
+          display: flex;
+          gap: 8px;
+          margin-top: 12px;
         }
 
         .quick button {
-          flex:1;
-          background:#2a2e3b;
-          color:white;
-          border:1px solid #414656;
-          padding:11px 2px;
-          border-radius:8px;
-          font-size:13px;
+          flex: 1;
+          background: #292e3d;
+          color: white;
+          border: 1px solid #414656;
+          padding: 13px 2px;
+          border-radius: 9px;
+          font-size: 14px;
+          cursor: pointer;
+        }
+
+        .quick button:active {
+          background: #454b5e;
         }
 
         .action {
-          width:100%;
-          border:0;
-          border-radius:10px;
-          padding:18px;
-          margin-top:14px;
-          color:white;
-          font-size:17px;
-          font-weight:bold;
+          width: 100%;
+          border: 0;
+          border-radius: 12px;
+          padding: 19px;
+          margin-top: 15px;
+          color: white;
+          font-size: 18px;
+          font-weight: bold;
+          cursor: pointer;
         }
 
         .start {
-          background:linear-gradient(120deg,#ff4b55,#bd172c);
+          background: linear-gradient(
+            120deg,
+            #ff4b55,
+            #bd172c
+          );
+          box-shadow: 0 5px 20px #ff354922;
         }
 
         .cash {
-          background:linear-gradient(120deg,#19bd82,#08794e);
+          background: linear-gradient(
+            120deg,
+            #19bd82,
+            #08794e
+          );
+          box-shadow: 0 5px 20px #19bd8233;
         }
 
         button:disabled {
-          opacity:.4;
+          opacity: .4;
+          cursor: not-allowed;
         }
 
         .history-items {
-          display:flex;
-          flex-wrap:wrap;
-          gap:8px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
         }
 
         .history-chip {
-          background:#292e3c;
-          border-radius:20px;
-          padding:9px 13px;
-          font-size:13px;
-          font-weight:bold;
+          background: #292e3c;
+          border-radius: 20px;
+          padding: 9px 13px;
+          font-size: 13px;
+          font-weight: bold;
         }
 
-        .win { color:#32df9a; }
-        .loss { color:#ff6874; }
+        .win {
+          color: #32df9a;
+        }
+
+        .loss {
+          color: #ff6874;
+        }
 
         .notice {
-          color:#858c9d;
-          text-align:center;
-          font-size:11px;
-          line-height:1.6;
-          padding:20px 5px;
+          color: #858c9d;
+          text-align: center;
+          font-size: 11px;
+          line-height: 1.7;
+          padding: 20px 5px;
+        }
+
+        @media(max-width: 400px) {
+          .game {
+            height: 360px;
+          }
+
+          .logo {
+            font-size: 21px;
+          }
         }
       `}</style>
 
@@ -334,108 +445,119 @@ export default function Aviator() {
           {running ? "● LIVE FLIGHT" : "● " + message}
         </div>
 
-        <svg viewBox="0 0 600 300"
-          preserveAspectRatio="none">
+        <svg viewBox="0 0 600 300" preserveAspectRatio="none">
 
           <defs>
             <linearGradient id="redArea"
               x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ff304b"
-                stopOpacity=".35"/>
+                stopOpacity=".42" />
               <stop offset="100%" stopColor="#ff304b"
-                stopOpacity="0"/>
+                stopOpacity="0" />
             </linearGradient>
 
             <filter id="glow">
-              <feGaussianBlur stdDeviation="5"/>
+              <feGaussianBlur stdDeviation="5" />
             </filter>
           </defs>
 
-          {/* Grid */}
-          {Array.from({length:9},(_,i)=>(
-            <line key={"v"+i}
-              x1={i*75} y1="0"
-              x2={i*75} y2="300"
-              stroke="#ffffff0b"
-              strokeWidth="1"/>
+          {Array.from({ length: 9 }, (_, i) => (
+            <line key={"v" + i}
+              x1={i * 75} y1="0"
+              x2={i * 75} y2="300"
+              stroke="#ffffff10"
+              strokeWidth="1" />
           ))}
 
-          {Array.from({length:6},(_,i)=>(
-            <line key={"h"+i}
-              x1="0" y1={i*60}
-              x2="600" y2={i*60}
-              stroke="#ffffff0b"
-              strokeWidth="1"/>
+          {Array.from({ length: 6 }, (_, i) => (
+            <line key={"h" + i}
+              x1="0" y1={i * 60}
+              x2="600" y2={i * 60}
+              stroke="#ffffff10"
+              strokeWidth="1" />
           ))}
 
-          {/* Graph glow */}
           <path d={graphPath}
             fill="none"
             stroke="#ff304b"
-            strokeWidth="12"
-            opacity=".25"
-            filter="url(#glow)"/>
+            strokeWidth="13"
+            opacity=".3"
+            filter="url(#glow)" />
 
-          {/* Graph fill */}
           <path d={fillPath}
-            fill="url(#redArea)"/>
+            fill="url(#redArea)" />
 
-          {/* Main flight trail */}
           <path d={graphPath}
             fill="none"
             stroke="#ff354b"
-            strokeWidth="4"
-            strokeLinecap="round"/>
+            strokeWidth="5"
+            strokeLinecap="round" />
 
-          {/* Plane */}
           {running && (
-            <g className="plane"
-              transform={`translate(${Math.min(x,550)},${Math.max(y,35)}) rotate(-18)`}>
+            <g
+              className="plane"
+              transform={`translate(${Math.min(x, 565)},${Math.max(y, 30)}) rotate(-18)`}>
 
-              {/* Smoke trail */}
-              <path d="M -12 0 L -85 0"
+              <path
+                d="M -15 0 L -85 0"
                 stroke="#ff5362"
                 strokeWidth="3"
+                strokeDasharray="5 8"
                 strokeLinecap="round"
-                strokeDasharray="5 7"
-                opacity=".8"/>
+              />
 
-              {/* Original red aircraft silhouette */}
-              <path d="
-                M 0 -3
-                L 34 -1
-                L 42 2
-                L 34 5
-                L 7 5
-                L -4 17
-                L -11 17
-                L -7 5
-                L -25 7
-                L -32 13
-                L -37 12
-                L -32 3
-                L -37 -6
-                L -32 -7
-                L -25 -2
-                L -7 -1
-                L -11 -13
-                L -4 -13
-                L 7 -3
-                Z"
-                fill="#ff354b"
-                stroke="#ff8992"
-                strokeWidth="1"
-                strokeLinejoin="round"/>
+              <g className="plane-icon">
+                <path
+                  d="
+                    M 0 -3
+                    L 34 -1
+                    L 42 2
+                    L 34 5
+                    L 7 5
+                    L -4 17
+                    L -11 17
+                    L -7 5
+                    L -25 7
+                    L -32 13
+                    L -37 12
+                    L -32 3
+                    L -37 -6
+                    L -32 -7
+                    L -25 -2
+                    L -7 -1
+                    L -11 -13
+                    L -4 -13
+                    L 7 -3 Z"
+                  fill="#ff354b"
+                  stroke="#ff9aa3"
+                  strokeWidth="1.2"
+                  strokeLinejoin="round"
+                />
+              </g>
             </g>
           )}
 
           {!running && result === "CRASH" && (
-            <text x="300" y="155"
+            <text
+              x="300"
+              y="155"
               fill="#ff4355"
-              fontSize="27"
+              fontSize="28"
               textAnchor="middle"
               fontWeight="bold">
               FLEW AWAY!
+            </text>
+          )}
+
+          {!running && result === "WIN" && (
+            <text
+              x="300"
+              y="155"
+              fill="#32df9a"
+              fontSize="25"
+              textAnchor="middle"
+              fontWeight="bold">
+              CASHED OUT!
             </text>
           )}
 
@@ -449,22 +571,25 @@ export default function Aviator() {
 
       <div className="panel"
         style={{
-          display:"flex",
-          justifyContent:"space-between",
-          alignItems:"center"
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center"
         }}>
-        <span style={{color:"#aeb5c5"}}>
+
+        <span style={{ color: "#aeb5c5" }}>
           ROUND STATUS
         </span>
 
         <b style={{
-          color:running ? "#27df9a" : "#ff5969"
+          color: running ? "#27df9a" : "#ff5969"
         }}>
           {running ? "● LIVE" : "● STOPPED"}
         </b>
+
       </div>
 
       <div className="panel">
+
         <label>BET AMOUNT (VIRTUAL COINS)</label>
 
         <input
@@ -473,14 +598,15 @@ export default function Aviator() {
           min="1"
           value={bet}
           disabled={running}
-          onChange={e=>setBet(e.target.value)}
+          onChange={e => setBet(e.target.value)}
         />
 
         <div className="quick">
-          {[100,200,500,1000].map(n=>(
-            <button key={n}
+          {[100, 200, 500, 1000].map(n => (
+            <button
+              key={n}
               disabled={running}
-              onClick={()=>setBet(String(n))}>
+              onClick={() => setBet(String(n))}>
               {n}
             </button>
           ))}
@@ -506,48 +632,54 @@ export default function Aviator() {
         </button>
 
         <p style={{
-          textAlign:"center",
-          color:"#b9c1d0",
-          fontSize:13,
-          marginTop:17
+          textAlign: "center",
+          color: "#b9c1d0",
+          fontSize: 13,
+          marginTop: 17
         }}>
           {message}
         </p>
 
         {win > 0 && (
           <p style={{
-            textAlign:"center",
-            color:"#30df99",
-            fontWeight:"bold"
+            textAlign: "center",
+            color: "#30df99",
+            fontWeight: "bold"
           }}>
             +{win.toLocaleString()} VIRTUAL COINS
           </p>
         )}
+
       </div>
 
       <div className="panel">
-        <h3 style={{marginTop:0}}>
+
+        <h3 style={{ marginTop: 0 }}>
           RECENT ROUNDS
         </h3>
 
         <div className="history-items">
           {history.length === 0
-            ? <span style={{color:"#858c9d"}}>
+            ? (
+              <span style={{ color: "#858c9d" }}>
                 No rounds played yet
               </span>
-            : history.map((h,i)=>(
-                <span key={i}
-                  className={`history-chip ${h.win ? "win" : "loss"}`}>
-                  {h.value.toFixed(2)}x
-                </span>
-              ))
+            )
+            : history.map((h, i) => (
+              <span
+                key={i}
+                className={`history-chip ${h.win ? "win" : "loss"}`}>
+                {h.value.toFixed(2)}x
+              </span>
+            ))
           }
         </div>
+
       </div>
 
       <div className="notice">
         YALLA AVIATOR DEMO GAME
-        <br/>
+        <br />
         Virtual coins only. No real money betting,
         withdrawal or cash conversion.
       </div>
