@@ -787,4 +787,57 @@ export default function Aviator() {
             >
               {hasBet
                 ? `CASH OUT ${(activeBet * multiplier).toFixed(0)}`
-                : "FLIGHT IN P
+                : "FLIGHT IN PROGRESS"}
+            </button>
+          )}
+
+          {phase === "crashed" && (
+            <button className="main-button bet-button" disabled>
+              NEXT ROUND...
+            </button>
+          )}
+
+          <div className="message">{message}</div>
+
+          {lastWin > 0 && (
+            <div className="win-card">
+              🏆 WINNINGS: {lastWin.toLocaleString()} COINS
+            </div>
+          )}
+
+        </section>
+
+        {/* ROUND HISTORY */}
+        <section className="history-card">
+          <div className="history-title">
+            📊 RECENT FLIGHT HISTORY
+          </div>
+
+          <div className="history-list">
+            {history.length === 0 ? (
+              <span style={{ color: "#8d90a0" }}>
+                Waiting for first round...
+              </span>
+            ) : (
+              history.map((item) => (
+                <div
+                  key={item.id}
+                  className={`history-item ${
+                    Number(item.value) >= 2 ? "high" : "low"
+                  }`}
+                >
+                  {item.value}x
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <div className="footer-note">
+          AVIATOR • VIRTUAL COINS ONLY • ENTERTAINMENT GAME
+        </div>
+
+      </div>
+    </main>
+  );
+}
