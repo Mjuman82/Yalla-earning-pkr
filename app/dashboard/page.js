@@ -186,7 +186,7 @@ export default function Dashboard() {
   );
 
   const tabs = [
-    { id: "home", icon: "🏠", label: "Home" },
+    { id: "home", icon: "🛖", label: "Home" },
     { id: "tasks", icon: "✅", label: "Tasks" },
     { id: "me", icon: "👤", label: "Me" },
   ];
